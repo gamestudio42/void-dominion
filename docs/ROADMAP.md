@@ -24,8 +24,8 @@ Work remains sequential under decision 040: milestone 7's external field session
 | 5 | Optional commander gateway and deterministic fallback | Done |
 | 6 | Headless arena, benchmarks, comparable seeds | Done |
 | 7 | Authoritative multiplayer | Implemented; cross-network field test pending (decision 040) |
-| 8 | Complete the human match flow and show production | Done locally; validation recorded 2026-11-25 |
-| 9 | Teach the opening and expose Varek difficulty | Implemented locally; five first-time-player sessions pending |
+| 8 | Complete the human match flow and show production | Done; merged in #32 (`47b36a6`) |
+| 9 | Teach the opening and expose Varek difficulty | Implemented and merged in #33 (`fd09a9e`); five first-time-player sessions pending |
 | 10 | Make army and economy control practical | Planned |
 | 11 | Validate strategic variety within Helion | Planned |
 | 12 | Add replay-safe skirmish variation | Planned |
@@ -114,9 +114,11 @@ Work remains sequential under decision 040: milestone 7's external field session
 
 **Owners:** `apps/game/src/App.tsx`, `field.ts`, `locales.ts`, `styles.css`, browser verification tooling and `.github/workflows/pages.yml`.
 
-**Validated 2026-11-25:** `pnpm check` passed 205 tests across 32 files; the production build passed. Browser smoke passed all four English/pt-BR and 1280×720/1920×1080 combinations. A separate one-machine multiplayer match verified online leave cancellation and accessible result diagnostics; both replay audits passed at tick 2045. See [TESTING.md](TESTING.md) and [FIELD_TEST.md](FIELD_TEST.md). This local working-tree validation does not claim a commit, publication, remote CI run or cross-network field test.
+**Validated 2026-11-25:** `pnpm check` passed 205 tests across 32 files; the production build passed. Browser smoke passed all four English/pt-BR and 1280×720/1920×1080 combinations. A separate one-machine multiplayer match verified online leave cancellation and accessible result diagnostics; both replay audits passed at tick 2045. See [TESTING.md](TESTING.md) and [FIELD_TEST.md](FIELD_TEST.md). It does not cover the cross-network field test.
 
 **PR integration:** the updated main (`efff2f6`, touch controls) passed 214 tests and the build. All four desktop scenarios and focused touch checks at 360×800 and 844×390 passed; see [TESTING.md](TESTING.md).
+
+**Published:** merged in #32 (`47b36a6`). CI on `main` passed `pnpm check`, `pnpm build` and `pnpm test:browser`, and Pages deployed that build.
 
 ## Milestone 9 — Teach the opening and expose Varek difficulty
 
@@ -134,7 +136,7 @@ Work remains sequential under decision 040: milestone 7's external field session
 
 **Owners:** human setup and field UI, `packages/content/src/field.ts`, existing replay tests and playtest notes.
 
-**Technical validation — 2026-11-25:** `pnpm check` passed 223 tests across 35 files. Final typecheck, lint, build and browser checks passed. Ten browser scenarios cover easy/hard setup in both locales, the normal opening in both locales at both desktop resolutions, and touch session/guidance controls in portrait and landscape. The default normal checksum and replay format are unchanged. See [TESTING.md](TESTING.md).
+**Technical validation — 2026-11-25:** `pnpm check` passed 223 tests across 35 files. Final typecheck, lint, build and browser checks passed. Ten browser scenarios cover easy/hard setup in both locales, the normal opening in both locales at both desktop resolutions, and touch session/guidance controls in portrait and landscape. The default normal checksum and replay format are unchanged. See [TESTING.md](TESTING.md). Merged in #33 (`fd09a9e`); CI on `main` passed `pnpm check`, `pnpm build` and `pnpm test:browser`, and Pages deployed that build.
 
 **Acceptance still pending:** zero of the five first-time-player sessions have been run. Use [OPENING_PLAYTEST.md](OPENING_PLAYTEST.md); do not infer learning or the four-of-five target from automated play. Milestone 9 remains open and milestone 10 has not started.
 
