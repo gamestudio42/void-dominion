@@ -11,6 +11,22 @@
   <body>
     <div id="root"></div>
     <script type="module" src="./src/main.tsx"></script>
+    <!--
+      GoatCounter counts page views of the published game only (docs/DECISIONS.md, 043).
+      count.js sends the whole query string with each view, so a page opened from a shared
+      replay (?replay-data=...) is not counted at all, nor is a pull request preview. Other
+      views are grouped by the page path, without the query.
+    -->
+    <script id="goatcounter-settings">
+      window.goatcounter = {
+        no_onload:
+          location.pathname.indexOf('/pr-preview/') !== -1 ||
+          new URLSearchParams(location.search).has('replay-data'),
+        path: function () {
+          return location.pathname;
+        },
+      };
+    </script>
     <script
       data-goatcounter="https://gamestudio42.goatcounter.com/count"
       async

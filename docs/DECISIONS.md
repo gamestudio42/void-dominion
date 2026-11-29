@@ -239,3 +239,11 @@ On 2026-11-12 the match was still a flat sheet, so the rock walls and the bases 
 
 **Consequences**: No simulation, command, replay schema or pinned checksum changes are needed. Difficulty survives exported replay and restart. Automated checks and browser runs validate mechanics and presentation, not the proposed usability target: five first-time-player sessions remain required before milestone 9 is fully accepted. Work stays on milestone 9 until that evidence exists; no claim about human learning is inferred from an agent or script.
 
+
+## 043. Page views count the published game, by path only
+
+**Context**: Commit `9ec6510` added GoatCounter to `apps/game/index.html` with its default settings and no record. The default counts every page that loads the script and sends the path with its query. Pull request previews under `/pr-preview/` were counted together with the published game, and a shared replay link carries the whole match in `?replay-data=`, which reached the counter. (Number 042 is taken by milestone 10 work in progress.)
+
+**Decision**: Keep the counter as a page-view count of the published game. An inline settings script before `count.js` sets `no_onload` under `/pr-preview/` and when the query has `replay-data`. Changing the counted path is not enough there, because `count.js` also sends `location.search` in its own field. Other views are counted under `location.pathname`. GoatCounter's own rules remain: no cookies, and it skips `localhost`. No events, identifiers or gameplay measures are sent.
+
+**Consequences**: Preview visits and replay contents no longer reach the dashboard; earlier counts include both. Opening a shared replay link is not counted. Other visits with a query, such as `?replay=`, count under the bare path but still send their query. `apps/game/test/analytics.test.ts` runs the settings against published, preview and replay addresses. Measuring first building, match completion or retry needs its own decision; the playtest notes in `docs/GAME_REVIEW.md` remain the source for those.
