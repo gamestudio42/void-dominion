@@ -32,6 +32,7 @@ import {
 } from '@void-dominion/simulation';
 import { createField } from '@void-dominion/view3d';
 import { createCues } from './audio.ts';
+import { AttackNotices, ControlGroups, GROUP_SLOTS, commandShortcut, idleEngineers, ownSelection, selectionFocus, selectionRoles, type AttackNotice } from './command-ui.ts';
 import { combatWatcher, EFFECT_SHEETS, type CombatEffect } from './effects.ts';
 import {
   emptyGesture,
@@ -77,6 +78,12 @@ export interface SelectionCard {
 }
 
 export interface FieldUi {
+  groups: { slot: number; count: number }[];
+  idleCount: number;
+  canFocus: boolean;
+  attackNotice: AttackNotice | null;
+  orderFeedback: 'pending' | 'accepted' | 'refused' | null;
+  roles: { kind: UnitKind; count: number }[];
   paused: boolean;
   opening: OpeningStep | null;
   difficulty: VarekLevel | null;
@@ -145,6 +152,8 @@ interface DevDrive {
     checksum: number | null;
     seats: readonly string[] | null;
     opening: OpeningStep | null;
+    selection: { units: number[]; building: number | null };
+    attackNotice: AttackNotice | null;
     winner: number;
     ore: number;
     reason: string | null;
@@ -155,6 +164,12 @@ interface DevDrive {
 }
 
 export interface FieldActions {
+  assignGroup(slot: number): void;
+  recallGroup(slot: number): void;
+  focusSelection(): void;
+  focusBase(): void;
+  selectIdle(): void;
+  focusAttack(): void;
   togglePause(): void;
   dismissGuidance(): void;
   restart(): void;
@@ -219,6 +234,11 @@ export function startField(
   watchCombat(world);
   const guide = new OpeningGuide(fieldMode.kind === 'offline' && fieldMode.guidance !== false);
   const sessionClock = new SessionClock(fieldMode.kind === 'offline');
+  const groups = new ControlGroups();
+  const attacks = new AttackNotices();
+  attacks.reset(world, me);
+  let lastIdle: number | null = null;
+  let orderFeedback: FieldUi['orderFeedback'] = null;
   const selected = new Set<number>();
   const keys = new Set<string>();
   const blot = document.createElement('canvas');
@@ -294,6 +314,7 @@ export function startField(
   function adoptReplay(next: Simulation): void {
     sim = next;
     world = next.world;
+    resetCommandUi();
     replayCursor = replayCursorAt(world.tick);
     watchCombat = combatWatcher(me);
     watchCombat(world);
@@ -326,6 +347,7 @@ export function startField(
     if (replayFile || !playing() || peerGone || sessionClock.paused) return;
     hideRejection = false;
     note = null;
+    orderFeedback = 'pending';
     pendingMark = mark;
     if (guest) {
       const { playerId: _seat, ...body } = cmd;
@@ -338,6 +360,7 @@ export function startField(
     if (ticket !== pendingTicket) return;
     pendingTicket = null;
     lastReason = reason;
+    orderFeedback = reason === null ? 'accepted' : 'refused';
     marker = pendingMark ? { cell: pendingMark, accepted: reason === null } : null;
     if (poster) return;
     if (reason) cues.refuse();
@@ -501,6 +524,15 @@ export function startField(
     const trains = trainChoices();
     const card = selectionCard();
     const next: FieldUi = {
+      groups: GROUP_SLOTS.map(slot => {
+        const group = groups.recall(slot, world, me);
+        return { slot, count: group.units.length + (group.building === null ? 0 : 1) };
+      }),
+      idleCount: idleEngineers(world, me).length,
+      canFocus: selectionFocus(world, me, { units: selectedIds(), building: selectedBuilding }) !== null,
+      attackNotice: attacks.read(world.tick),
+      orderFeedback: hideRejection ? null : orderFeedback,
+      roles: selectionRoles(world, me, selected),
       paused: sessionClock.paused,
       opening: guide.read(world, me, selected, selectedBuilding),
       difficulty: fieldMode.kind === 'offline' && sim ? varekLevel(sim.seats[1]) : null,
@@ -718,7 +750,7 @@ export function startField(
     }
     const node = world.nodes.find((entry) => entry.x === cell.x && entry.y === cell.y && entry.amount > 0);
     const miners = engineerIds();
-    if (node && miners.length > 0) {
+    if (node && miners.length > 0 && mode !== 'attack') {
       issue({ type: 'gather', playerId: me, unitIds: miners, nodeId: node.id }, cell);
       return;
     }
@@ -727,7 +759,7 @@ export function startField(
       return unit ? unitDef(unit.kind).damage > 0 : false;
     });
     issue(
-      military
+      military || mode === 'attack'
         ? { type: 'attack_move', playerId: me, unitIds: ids, to: cell }
         : { type: 'move', playerId: me, unitIds: ids, to: cell },
       cell,
@@ -786,7 +818,53 @@ export function startField(
     publish();
   }
 
+  function resetCommandUi(): void {
+    groups.reset();
+    attacks.reset(world, me);
+    lastIdle = null;
+    orderFeedback = null;
+  }
+
+  function focusSelection(): void {
+    const point = selectionFocus(world, me, { units: selectedIds(), building: selectedBuilding });
+    if (point) view.focus(point.x, point.y);
+  }
+
   actions.current = {
+    assignGroup(slot) {
+      if (sessionClock.paused || !playing() || replayFile) return;
+      groups.assign(slot, world, me, { units: selectedIds(), building: selectedBuilding });
+      publish();
+    },
+    recallGroup(slot) {
+      if (sessionClock.paused || !playing() || replayFile) return;
+      const group = groups.recall(slot, world, me);
+      if (group.units.length === 0 && group.building === null) return;
+      cancelMode();
+      selectIds(group.units, false);
+      selectedBuilding = group.building;
+      publish();
+    },
+    focusSelection,
+    focusBase() {
+      const building = world.buildings.find(b => b.owner === me && b.hp > 0 && b.kind === 'command_center');
+      const point = selectionFocus(world, me, { units: [], building: building?.id ?? null });
+      if (point) view.focus(point.x, point.y);
+    },
+    selectIdle() {
+      if (sessionClock.paused || !playing() || replayFile) return;
+      const ids = idleEngineers(world, me);
+      if (!ids.length) return;
+      const id = ids[(ids.indexOf(lastIdle ?? -1) + 1) % ids.length]!;
+      lastIdle = id;
+      cancelMode();
+      selectIds([id], false);
+      publish();
+    },
+    focusAttack() {
+      const point = attacks.read(world.tick);
+      if (point) view.focus(point.x, point.y);
+    },
     togglePause,
     dismissGuidance() { guide.dismiss(); publish(); },
     restart() {
@@ -895,6 +973,7 @@ export function startField(
       }
       sim = Simulation.replay(file.commands, file.ticks, file);
       world = sim.world;
+      resetCommandUi();
       guide.reset();
       watchCombat = combatWatcher(me);
       watchCombat(world);
@@ -1088,7 +1167,7 @@ export function startField(
 
   function onKey(event: KeyboardEvent, down: boolean): void {
     if (!down) keys.delete(event.code);
-    if (event.target instanceof Element && event.target.closest('input, textarea, select, dialog')) return;
+    if (event.target instanceof Element && event.target.closest('input, textarea, select, dialog, [contenteditable]:not([contenteditable="false"])')) { keys.clear(); return; }
     if (event.repeat && down) return;
     if (event.code === 'F3' && down) {
       debug = !debug;
@@ -1103,6 +1182,22 @@ export function startField(
       return;
     }
     if (sessionClock.paused) return;
+    if (down && !replayFile && playing()) {
+      const shortcut = commandShortcut(event.code, event.ctrlKey, event.shiftKey, event.altKey, event.metaKey);
+      if (shortcut) {
+        event.preventDefault();
+        const controls = actions.current!;
+        if (shortcut.action === 'assign') controls.assignGroup(shortcut.slot);
+        else if (shortcut.action === 'recall') controls.recallGroup(shortcut.slot);
+        else if (shortcut.action === 'selection') controls.focusSelection();
+        else if (shortcut.action === 'base') controls.focusBase();
+        else if (shortcut.action === 'idle') controls.selectIdle();
+        else if (shortcut.action === 'alert') controls.focusAttack();
+        else controls.attack();
+        return;
+      }
+    }
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
     if (event.code === 'KeyW' || event.code === 'KeyA' || event.code === 'KeyS' || event.code === 'KeyD') {
       if (down) keys.add(event.code);
       else keys.delete(event.code);
@@ -1156,6 +1251,7 @@ export function startField(
         sim.step();
         host?.afterStep();
         hear(watchCombat(world));
+        attacks.observe(world, me);
         if (pendingTicket !== null && sim.results.has(pendingTicket)) settle(pendingTicket, sim.results.get(pendingTicket) ?? null);
       }
       current = capture();
@@ -1183,12 +1279,10 @@ export function startField(
 
   /** Drop selections of units and buildings that are gone. */
   function forget(): void {
-    if (selectedBuilding !== null && !world.buildings.some((building) => building.id === selectedBuilding)) {
-      selectedBuilding = null;
-    }
-    for (const id of [...selected]) {
-      if (!world.units.some((unit) => unit.id === id)) selected.delete(id);
-    }
+    const own = ownSelection(world, me, { units: selectedIds(), building: selectedBuilding });
+    selectedBuilding = own.building;
+    selected.clear();
+    for (const id of own.units) selected.add(id);
   }
 
   if (guest && mirror) {
@@ -1198,6 +1292,7 @@ export function startField(
       current = capture();
       viewAt = performance.now();
       hear(watchCombat(world, new Set(next.dead ?? [])));
+      attacks.observe(world, me);
       forget();
     };
     guest.onAck = (ack) => settle(ack.seq, ack.reason);
@@ -1209,6 +1304,7 @@ export function startField(
   if (channels) channels.reliable.onClose(() => (peerGone = true));
   if (guest) guest.onClose(() => (peerGone = true));
 
+  const clearKeys = () => keys.clear();
   const keyDown = (event: KeyboardEvent) => onKey(event, true);
   const keyUp = (event: KeyboardEvent) => onKey(event, false);
   const onContextMenu = (event: Event) => event.preventDefault();
@@ -1227,6 +1323,8 @@ export function startField(
     canvas.addEventListener('gesturechange', preventGesture);
     canvas.addEventListener('wheel', onWheel, { passive: false });
     minimap.addEventListener('pointerdown', onMap);
+    window.addEventListener('blur', clearKeys);
+    window.addEventListener('focusin', clearKeys);
     window.addEventListener('keydown', keyDown);
     window.addEventListener('keyup', keyUp);
   }
@@ -1249,6 +1347,8 @@ export function startField(
           checksum: sim?.hashState() ?? null,
           seats: sim?.seats ?? null,
           opening: guide.read(world, me, selected, selectedBuilding),
+          selection: { units: selectedIds(), building: selectedBuilding },
+          attackNotice: attacks.read(world.tick),
           winner: world.winner,
           ore: stock?.ore ?? 0,
           reason: lastReason,
@@ -1277,6 +1377,8 @@ export function startField(
     canvas.removeEventListener('gesturechange', preventGesture);
     canvas.removeEventListener('wheel', onWheel);
     minimap.removeEventListener('pointerdown', onMap);
+    window.removeEventListener('blur', clearKeys);
+    window.removeEventListener('focusin', clearKeys);
     window.removeEventListener('keydown', keyDown);
     window.removeEventListener('keyup', keyUp);
     window.removeEventListener('resize', view.resize);

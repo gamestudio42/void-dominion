@@ -708,3 +708,16 @@ a.arena-doc,
 .opening-goal details { flex: 1; min-width: 0; }
 .opening-goal summary { cursor: pointer; font-size: 13px; line-height: 1.5; }
 .opening-goal details p, .opening-goal details button { margin-top: 6px; }
+
+.command-tools { flex: 1 1 100%; min-width: 0; font-size: 13px; }
+.command-tools summary { cursor: pointer; padding: 8px 0; color: #f4e7c8; }
+.command-tools p { line-height: 1.5; }
+.camera-tools, .group-tools { display: flex; flex-wrap: wrap; gap: 6px; }
+.group-tools { margin-top: 8px; }
+.group-tools > div { display: flex; flex-wrap: wrap; gap: 4px; }
+.commands .camera-tools button, .commands .group-tools button { font-size: 12px; min-height: 44px; }
+.order-feedback, .attack-mode { flex: 1 1 100%; margin: 0; font-size: 13px; line-height: 1.5; }
+.order-feedback { color: #bde7bf; }
+.attack-mode { color: #ffd28d; border-left: 3px solid #e0a045; padding-left: 8px; }
+.unit-roles { padding-left: 16px; margin: 6px 0; font-size: 12px; line-height: 1.5; }
+.commands .attack-notice { position: sticky; top: 0; z-index: 2; flex: 1 1 100%; min-height: 44px; color: #fff1df; border-color: #db7359; background: #562c28; }

@@ -122,9 +122,13 @@ async function run(language, width, height, touch = false, level = 'normal', set
         if (!el) return false; el.click(); return true;
       })()`, `button ${text}`);
     };
-    const click = async ({ x, y }) => {
-      await page.call('Input.dispatchMouseEvent', { type: 'mousePressed', x, y, button: 'left', clickCount: 1 });
-      await page.call('Input.dispatchMouseEvent', { type: 'mouseReleased', x, y, button: 'left', clickCount: 1 });
+    const key = async (code, modifiers = 0) => {
+      await page.call('Input.dispatchKeyEvent', { type: 'keyDown', code, key: code.startsWith('Digit') ? code.slice(5) : code.slice(3).toLowerCase(), modifiers });
+      await page.call('Input.dispatchKeyEvent', { type: 'keyUp', code, modifiers });
+    };
+    const click = async ({ x, y }, modifiers = 0) => {
+      await page.call('Input.dispatchMouseEvent', { type: 'mousePressed', x, y, modifiers, button: 'left', clickCount: 1 });
+      await page.call('Input.dispatchMouseEvent', { type: 'mouseReleased', x, y, modifiers, button: 'left', clickCount: 1 });
     };
     const point = (x, y) => evaluate(`window.__vd.project(${x}, ${y})`);
     const screenshot = async (suffix) => {
@@ -247,6 +251,18 @@ async function run(language, width, height, touch = false, level = 'normal', set
       await wait('document.querySelector(".opening-goal details")?.open', 'touch expands guidance');
       await tapButton(label.dismiss);
       await wait('!document.querySelector(".opening-goal")', 'touch dismisses guidance');
+      await tap(await evaluate(`(() => {
+        const el = document.querySelector('.command-tools summary'); el.scrollIntoView({block: 'nearest'});
+        const r = el.getBoundingClientRect(); return {x: r.x + r.width / 2, y: r.y + r.height / 2};
+      })()`));
+      await wait('document.querySelector(".command-tools").open', 'touch expands groups');
+      const touchSelection = await evaluate('window.__vd.read().selection');
+      await tapButton(pt ? 'Salvar grupo 1' : 'Save group 1');
+      await tapButton(pt ? 'Focar base (H)' : 'Focus base (H)');
+      await tapButton(pt ? 'Grupo 1 · 1' : 'Group 1 · 1');
+      assert.deepEqual(await evaluate('window.__vd.read().selection'), touchSelection, 'touch recalls its group');
+      await screenshot('touch-groups');
+      await evaluate("document.querySelector('.command-tools').open = false");
       await tapButton(label.pause);
       await wait('document.querySelector("dialog[open]")', 'touch opens pause');
       const paused = await evaluate('window.__vd.read()');
@@ -316,6 +332,71 @@ async function run(language, width, height, touch = false, level = 'normal', set
       return refusal.top >= goals.bottom && refusal.top >= commands.top && refusal.bottom <= commands.bottom;
     })()`), true, 'resource refusal stays visible without covering goals');
     await screenshot('opening-complete');
+
+    // Recall changes selection only; focus is explicit. All input still uses ordinary commands.
+    await button(label.dismiss);
+    await click(await evaluate(`(() => {
+      const soldier = window.__vd.read().units.find(u => u.owner === 1 && u.kind === 'rifleman');
+      return window.__vd.project(soldier.x, soldier.y);
+    })()`));
+    await wait('window.__vd.read().selection.units.length === 1', 'army selected');
+    const army = await evaluate('window.__vd.read().selection');
+    assert.equal(await evaluate("document.querySelector('.unit-roles').textContent.includes('1 ' )"), true);
+    await key('Digit1', 2);
+    await evaluate("document.querySelector('.command-tools').open = true");
+    await wait(`document.querySelector('.group-tools').textContent.includes(${JSON.stringify(pt ? 'Grupo 1 · 1' : 'Group 1 · 1')})`, 'group assigned by shortcut');
+    // Form typing must not recall, replace a group, move the camera or toggle attack mode.
+    await evaluate("(() => { const input = document.createElement('input'); input.id = 'shortcut-test'; document.body.append(input); input.focus(); })()");
+    const beforeTyping = await point(10, 98);
+    for (const code of ['Digit2', 'KeyH', 'KeyF', 'KeyI', 'KeyJ', 'KeyQ', 'KeyW']) await key(code);
+    await key('Digit2', 2);
+    assert.deepEqual(await evaluate('window.__vd.read().selection'), army);
+    assert.deepEqual(await point(10, 98), beforeTyping, 'typing does not pan or focus');
+    assert.equal(await evaluate("document.querySelector('.attack-mode') !== null"), false);
+    assert.equal(await evaluate("document.querySelectorAll('.group-tools > div')[1].querySelector('button').disabled"), true);
+    await evaluate("document.getElementById('shortcut-test').remove()");
+    await evaluate("document.querySelector('.command-tools').open = false");
+    // Pan with the minimap and recall without an implicit camera jump.
+    await click(await evaluate("(() => { const r = document.querySelector('.minimap').getBoundingClientRect(); return {x:r.x+r.width/2,y:r.y+r.height/2}; })()"));
+    const away = await point(10, 98);
+    await key('Digit1');
+    assert.deepEqual(await point(10, 98), away, 'recall keeps camera position');
+    assert.deepEqual(await evaluate('window.__vd.read().selection'), army);
+    await key('KeyF');
+    assert.notDeepEqual(await point(10, 98), away, 'explicit selection focus moves camera');
+    await key('KeyH');
+    assert.deepEqual(await evaluate('window.__vd.read().selection'), army, 'base focus preserves army selection');
+    await key('KeyQ');
+    await wait('document.querySelector(".attack-mode")', 'attack-move mode visible');
+    await click(await point(20.5, 94.5));
+    await wait('document.querySelector(".order-feedback")?.textContent === ' + JSON.stringify(pt ? 'Ordem aceita' : 'Order accepted'), 'attack-move accepted');
+    await wait('!document.querySelector(".attack-mode")', 'attack mode clears after ordering');
+    await screenshot('army-controls');
+    await click(await evaluate(`(() => {
+      const worker = window.__vd.read().units.find(u => u.owner === 1 && u.kind === 'engineer');
+      return window.__vd.project(worker.x, worker.y);
+    })()`));
+    await button(label.stop);
+    await wait('!document.querySelector(".camera-tools button:last-child").disabled', 'stopped engineer is idle');
+    await key('KeyI');
+    const idle = await evaluate('window.__vd.read().selection');
+    const idleCount = await evaluate('Number(document.querySelector(".camera-tools button:last-child").textContent.match(/[0-9]+/)[0])');
+    await button(pt ? 'Minerar' : 'Mine');
+    await wait(`Number(document.querySelector('.camera-tools button:last-child').textContent.match(/[0-9]+/)[0]) < ${idleCount}`, 'idle engineer resumes gathering');
+    await key('Digit1');
+    assert.deepEqual(await evaluate('window.__vd.read().selection'), army, 'army group survives worker orders');
+    assert.notDeepEqual(idle, army);
+    await button(label.pause);
+    await checkExport();
+    await button(label.resume);
+    await loadReplay(join(work, 'before-attack.json'));
+    await wait('document.querySelector(".attack-notice")', 'base attack notice from real simulation damage');
+    await key('KeyJ');
+    const attackedBase = await point(12, 100);
+    assert.ok(attackedBase.x > 0 && attackedBase.x < width && attackedBase.y > 0 && attackedBase.y < height, 'alert focuses the attacked base');
+    assert.deepEqual(await evaluate('window.__vd.read().selection'), { units: [], building: null }, 'alert never selects or orders units');
+    assert.equal(await evaluate("[...document.querySelectorAll('.group-tools > div > button:first-child')].every(b => b.disabled)"), true, 'load clears stored groups');
+    await screenshot('attack-notice');
     await button(label.pause);
     await button(label.restart);
     await wait('window.__vd.read().tick < 20 && window.__vd.read().units.filter(u => u.owner === 1).length === 4 && !window.__vd.read().buildings.some(b => b.owner === 1 && b.kind === "barracks")', 'restart resets match');
