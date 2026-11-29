@@ -163,6 +163,13 @@ state. See the [architecture](docs/ARCHITECTURE.md), the [game design](docs/GDD.
 [benchmarks](docs/BENCHMARKS.md), the [asset register](docs/assets.md) and the
 [rules for agents](AGENTS.md).
 
+## Privacy
+
+The published game loads [GoatCounter](https://www.goatcounter.com/) to count page views. It sets
+no cookies and does not count pull request previews, `localhost` or a page opened from a shared
+replay link, so the match in `?replay-data=` stays in the browser. No gameplay is measured. See
+decision 043 in [DECISIONS.md](docs/DECISIONS.md).
+
 ## Licence
 
 Void Dominion is free software under the GNU Affero General Public License, version 3 or any later
