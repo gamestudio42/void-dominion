@@ -709,8 +709,11 @@ a.arena-doc,
 .opening-goal summary { cursor: pointer; font-size: 13px; line-height: 1.5; }
 .opening-goal details p, .opening-goal details button { margin-top: 6px; }
 
-.command-tools { flex: 1 1 100%; min-width: 0; font-size: 13px; }
-.command-tools summary { cursor: pointer; padding: 8px 0; color: #f4e7c8; }
+/* Closed, the section sits in the button row so it does not raise the card over the field. */
+.command-tools { flex: 0 1 auto; min-width: 0; font-size: 13px; align-self: center; }
+.command-tools[open] { flex: 1 1 100%; }
+.command-tools summary { cursor: pointer; padding: 8px 4px; color: #f4e7c8; }
+@media (pointer: coarse) { .command-tools summary { box-sizing: border-box; min-height: 44px; display: flex; align-items: center; } }
 .command-tools p { line-height: 1.5; }
 .camera-tools, .group-tools { display: flex; flex-wrap: wrap; gap: 6px; }
 .group-tools { margin-top: 8px; }
