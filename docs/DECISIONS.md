@@ -239,6 +239,13 @@ On 2026-11-12 the match was still a flat sheet, so the rock walls and the bases 
 
 **Consequences**: No simulation, command, replay schema or pinned checksum changes are needed. Difficulty survives exported replay and restart. Automated checks and browser runs validate mechanics and presentation, not the proposed usability target: five first-time-player sessions remain required before milestone 9 is fully accepted. Work stays on milestone 9 until that evidence exists; no claim about human learning is inferred from an agent or script.
 
+## 042. Defer external learning evidence and continue with commander controls
+
+**Context**: PR #33 implements milestone 9's difficulty and observed opening goals. Its tests and browser scenarios passed, but five first-time-player sessions remain unavailable. After being told about that pending evidence, the owner merged the PR and asked to continue. The independent next slice is milestone 10's army/economy interface.
+
+**Decision**: Apply repository rule 12, superseding only decision 041's requirement to wait for those sessions before further development. Defer the external cohort and implement milestone 10 next. Milestone 9 remains incomplete and its proposed four-of-five learning target is unchanged. Keep both that cohort and milestone 7's two-network test as release gates. Do not start milestone 11 in this slice.
+
+**Consequences**: Control groups, camera focus, idle-worker selection and damage notices are client state. They neither issue orders implicitly nor alter simulation rules or replay schemas. Groups keep living owned identifiers and reset when a match is replaced. Recall and idle selection never move the camera; focus is explicit. Damage notices use only own entity health and last own positions, never an attacker's hidden location. The explicit attack-move mode sends the existing validated attack-move intention on ground clicks. New shortcuts have visible controls/help and ignore editable fields and dialogs. Browser verification establishes functional behavior, not first-time-player learning or network field evidence.
 
 ## 043. Page views count the published game, by path only
 

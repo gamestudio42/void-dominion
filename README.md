@@ -97,7 +97,7 @@ and optionally hide the opening goals before starting. The goals follow selectio
 your first rifleman; they do not delay Varek. Controls and resource help are available on the title
 screen and in the offline pause menu. Choose **Hospedar partida online** to create a
 match and send the link to a friend. The interface follows the browser language: Portuguese and English.
-A refused order leaves its reason on screen and spends nothing.
+A refused order leaves its reason on screen and spends nothing. The command bar's **Groups and camera** section offers five saved selections, explicit camera focus and idle-engineer cycling. Ctrl+1–5 saves a group; 1–5 recalls it, F focuses selection, H focuses the base, I cycles idle engineers, J focuses the latest attack notice and Q toggles attack-move. These shortcuts have visible buttons and ignore typing in forms.
 
 | Action | Shortcut |
 |---|---|

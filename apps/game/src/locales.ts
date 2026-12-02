@@ -2,6 +2,19 @@ import type { OpeningStep } from './opening.ts';
 import type { BuildingKind, UnitKind } from '@void-dominion/content';
 
 export const en = {
+  command_tools: 'Groups and camera',
+  command_help: 'Ctrl+1–5 saves the selection; 1–5 recalls it without moving the camera. F focuses selection, H focuses your base, I cycles idle engineers, J focuses the latest attack, Q toggles attack-move. The buttons below provide the same actions.',
+  focus_selection: 'Focus selection (F)',
+  focus_base: 'Focus base (H)',
+  idle_engineers: (count: number) => `Idle engineers: ${count} (I)`,
+  group_recall: (slot: number, count: number) => `Group ${slot} · ${count}`,
+  group_save: (slot: number) => `Save group ${slot}`,
+  attack_notice: (building: boolean): string => building ? 'Base under attack · Focus (J)' : 'Units under attack · Focus (J)',
+  attack_mode: 'Attack-move: choose a destination. Escape or Attack cancels.',
+  order_pending: 'Order sent · waiting for validation',
+  order_accepted: 'Order accepted',
+  role: (kind: UnitKind) => ({ engineer: 'Gather and build', rifleman: 'Front-line infantry', rocketeer: 'Anti-armor infantry', scout_rover: 'Fast scout', assault_walker: 'Armored assault', interceptor: 'Fast ground skirmisher' })[kind],
+
   opening_action: (step: OpeningStep) => ({
     select_engineer: "Select one engineer",
     build_barracks: "Build a barracks",
@@ -185,6 +198,19 @@ export const en = {
 };
 
 export const ptBR: typeof en = {
+  command_tools: 'Grupos e câmera',
+  command_help: 'Ctrl+1–5 salva a seleção; 1–5 recupera sem mover a câmera. F foca a seleção, H foca sua base, I alterna engenheiros ociosos, J foca o último ataque, Q ativa ataque em movimento. Os botões abaixo oferecem as mesmas ações.',
+  focus_selection: 'Focar seleção (F)',
+  focus_base: 'Focar base (H)',
+  idle_engineers: (count: number) => `Engenheiros ociosos: ${count} (I)`,
+  group_recall: (slot: number, count: number) => `Grupo ${slot} · ${count}`,
+  group_save: (slot: number) => `Salvar grupo ${slot}`,
+  attack_notice: (building: boolean): string => building ? 'Base sob ataque · Focar (J)' : 'Unidades sob ataque · Focar (J)',
+  attack_mode: 'Ataque em movimento: escolha o destino. Escape ou Atacar cancela.',
+  order_pending: 'Ordem enviada · aguardando validação',
+  order_accepted: 'Ordem aceita',
+  role: (kind: UnitKind) => ({ engineer: 'Coleta e construção', rifleman: 'Infantaria de linha', rocketeer: 'Infantaria antiblindagem', scout_rover: 'Reconhecimento rápido', assault_walker: 'Assalto blindado', interceptor: 'Combate terrestre rápido' })[kind],
+
   opening_action: (step: OpeningStep) => ({
     select_engineer: "Selecione um engenheiro",
     build_barracks: "Construa um quartel",

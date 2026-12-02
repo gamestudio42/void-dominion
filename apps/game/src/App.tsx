@@ -36,6 +36,7 @@ function replayDataRequest(): string | null {
 }
 
 const EMPTY: FieldUi = {
+  groups: [], idleCount: 0, canFocus: false, attackNotice: null, orderFeedback: null, roles: [],
   paused: false,
   opening: null,
   difficulty: null,
@@ -347,6 +348,7 @@ function Field({ mode, onExit }: { mode: FieldMode; onExit: () => void }) {
       {ui.card && (
         <section className="card">
           <p className="selected">{ui.card.title}</p>
+          {ui.roles.length > 0 && <ul className="unit-roles">{ui.roles.map(({ kind, count }) => <li key={kind}>{count} {text.unitName(kind)} · {text.role(kind)}</li>)}</ul>}
           {ui.card.maxHp > 0 && (
             <>
               <p>{text.hp(ui.card.hp, ui.card.maxHp)}</p>
@@ -449,6 +451,7 @@ function Field({ mode, onExit }: { mode: FieldMode; onExit: () => void }) {
       )}
       {!ui.playback && (
       <fieldset className="commands" disabled={ui.paused || result || leaving}>
+        {ui.attackNotice && !banner && <button className="attack-notice" type="button" onClick={() => actions.current?.focusAttack()}><span role="status">{text.attack_notice(ui.attackNotice.building)}</span></button>}
         {ui.opening && <section className="opening-goal" data-step={ui.opening} aria-label={text.opening_title}>
           <details open={!coarse}>
             <summary><span role="status"><strong>{text.opening_title}: </strong>{text.opening_action(ui.opening)}</span></summary>
@@ -458,8 +461,23 @@ function Field({ mode, onExit }: { mode: FieldMode; onExit: () => void }) {
           {!coarse && <button type="button" onClick={() => actions.current?.dismissGuidance()}>{text.dismiss_guidance}</button>}
         </section>}
         {ui.rejection && <div ref={refusalRef} className="refusal" role="status"><p>{ui.rejection}</p>{ui.rejectionHelp && <p className="refusal-help">{ui.rejectionHelp}</p>}</div>}
+        {ui.orderFeedback && ui.orderFeedback !== 'refused' && <p className="order-feedback" role="status">{ui.orderFeedback === 'pending' ? text.order_pending : text.order_accepted}</p>}
+        {ui.mode === 'attack' && <p className="attack-mode" role="status">{text.attack_mode}</p>}
         {!ui.card && !ui.opening && <p className="selection-hint">{text.no_selection}</p>}
         {coarse && !ui.opening && <p className="hint">{touchHint}</p>}
+        <details className="command-tools">
+          <summary>{text.command_tools}</summary>
+          <p>{text.command_help}</p>
+          <div className="camera-tools">
+            <button type="button" disabled={!ui.canFocus} onClick={() => actions.current?.focusSelection()}>{text.focus_selection}</button>
+            <button type="button" onClick={() => actions.current?.focusBase()}>{text.focus_base}</button>
+            <button type="button" disabled={ui.idleCount === 0} onClick={() => actions.current?.selectIdle()}>{text.idle_engineers(ui.idleCount)}</button>
+          </div>
+          <div className="group-tools">{ui.groups.map(({ slot, count }) => <div key={slot}>
+            <button type="button" disabled={count === 0} onClick={() => actions.current?.recallGroup(slot)}>{text.group_recall(slot, count)}</button>
+            <button type="button" disabled={!ui.canFocus} onClick={() => actions.current?.assignGroup(slot)}>{text.group_save(slot)}</button>
+          </div>)}</div>
+        </details>
         <button type="button" onClick={() => actions.current?.stop()}>
           <Glyph name="stop" />
           {text.stop}
@@ -468,7 +486,7 @@ function Field({ mode, onExit }: { mode: FieldMode; onExit: () => void }) {
           <Glyph name="mine" />
           {text.mine}
         </button>
-        <button type="button" className={ui.mode === 'attack' ? 'active' : undefined} onClick={() => actions.current?.attack()}>
+        <button type="button" aria-pressed={ui.mode === 'attack'} className={ui.mode === 'attack' ? 'active' : undefined} onClick={() => actions.current?.attack()}>
           <Glyph name="attack" />
           {text.attack}
         </button>
@@ -527,7 +545,7 @@ function ControlsHelp({ coarse }: { coarse: boolean }) {
   const text = messagesFor(navigator.language);
   return <details className="controls-help"><summary>{text.controls_help}</summary>
     {coarse ? <p>{text.controls_touch}</p> : <><p>{text.controls_mouse}</p><p>{text.controls_attack}</p></>}
-    <p>{text.objective}</p><p>{text.help_ore}</p><ResourceHelp />
+    <p>{text.command_help}</p><p>{text.objective}</p><p>{text.help_ore}</p><ResourceHelp />
   </details>;
 }
 

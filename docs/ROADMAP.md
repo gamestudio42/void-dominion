@@ -10,7 +10,7 @@ The skirmish has a working economy, construction, production and combat foundati
 
 `pnpm check` passed all 198 tests across 31 files outside the restricted execution environment; `pnpm build` passed. The browser session covered the opening, rejected and accepted construction, rifleman production, the published replay's final result and the Arena's difficulty choices. It did not complete a human-commanded skirmish or the cross-network field test.
 
-Work remains sequential under decision 040: milestone 7's external field session is deferred, and milestone 8 is complete. The two-network test remains incomplete and is still a release gate. Milestone 9 is in progress; subsequent milestones retain their order.
+Under decisions 040 and 042, defer milestone 7's cross-network session and milestone 9's first-time-player cohort while implementing milestone 10. Both external tests remain incomplete release gates; subsequent milestones retain their order.
 
 ## Milestone status
 
@@ -26,7 +26,7 @@ Work remains sequential under decision 040: milestone 7's external field session
 | 7 | Authoritative multiplayer | Implemented; cross-network field test pending (decision 040) |
 | 8 | Complete the human match flow and show production | Done; merged in #32 (`47b36a6`) |
 | 9 | Teach the opening and expose Varek difficulty | Implemented and merged in #33 (`fd09a9e`); five first-time-player sessions pending |
-| 10 | Make army and economy control practical | Planned |
+| 10 | Make army and economy control practical | In progress |
 | 11 | Validate strategic variety within Helion | Planned |
 | 12 | Add replay-safe skirmish variation | Planned |
 | 13 | Validate presentation, performance and release readiness | Planned |
@@ -138,7 +138,7 @@ Work remains sequential under decision 040: milestone 7's external field session
 
 **Technical validation — 2026-11-25:** `pnpm check` passed 223 tests across 35 files. Final typecheck, lint, build and browser checks passed. Ten browser scenarios cover easy/hard setup in both locales, the normal opening in both locales at both desktop resolutions, and touch session/guidance controls in portrait and landscape. The default normal checksum and replay format are unchanged. See [TESTING.md](TESTING.md). Merged in #33 (`fd09a9e`); CI on `main` passed `pnpm check`, `pnpm build` and `pnpm test:browser`, and Pages deployed that build.
 
-**Acceptance still pending:** zero of the five first-time-player sessions have been run. Use [OPENING_PLAYTEST.md](OPENING_PLAYTEST.md); do not infer learning or the four-of-five target from automated play. Milestone 9 remains open and milestone 10 has not started.
+**Acceptance still pending:** zero of the five first-time-player sessions have been run. Use [OPENING_PLAYTEST.md](OPENING_PLAYTEST.md); do not infer learning or the four-of-five target from automated play. Milestone 9 remains open. After PR #33 merged, decision 042 defers only this external evidence while milestone 10 proceeds.
 
 ## Milestone 10 — Make army and economy control practical
 

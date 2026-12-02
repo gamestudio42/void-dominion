@@ -708,3 +708,19 @@ a.arena-doc,
 .opening-goal details { flex: 1; min-width: 0; }
 .opening-goal summary { cursor: pointer; font-size: 13px; line-height: 1.5; }
 .opening-goal details p, .opening-goal details button { margin-top: 6px; }
+
+/* Closed, the section sits in the button row so it does not raise the card over the field. */
+.command-tools { flex: 0 1 auto; min-width: 0; font-size: 13px; align-self: center; }
+.command-tools[open] { flex: 1 1 100%; }
+.command-tools summary { cursor: pointer; padding: 8px 4px; color: #f4e7c8; }
+@media (pointer: coarse) { .command-tools summary { box-sizing: border-box; min-height: 44px; display: flex; align-items: center; } }
+.command-tools p { line-height: 1.5; }
+.camera-tools, .group-tools { display: flex; flex-wrap: wrap; gap: 6px; }
+.group-tools { margin-top: 8px; }
+.group-tools > div { display: flex; flex-wrap: wrap; gap: 4px; }
+.commands .camera-tools button, .commands .group-tools button { font-size: 12px; min-height: 44px; }
+.order-feedback, .attack-mode { flex: 1 1 100%; margin: 0; font-size: 13px; line-height: 1.5; }
+.order-feedback { color: #bde7bf; }
+.attack-mode { color: #ffd28d; border-left: 3px solid #e0a045; padding-left: 8px; }
+.unit-roles { padding-left: 16px; margin: 6px 0; font-size: 12px; line-height: 1.5; }
+.commands .attack-notice { position: sticky; top: 0; z-index: 2; flex: 1 1 100%; min-height: 44px; color: #fff1df; border-color: #db7359; background: #562c28; }
